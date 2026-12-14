@@ -10,7 +10,7 @@ export async function AppHeader() {
 
   return (
     <header className="border-b border-black/[.08] bg-white dark:border-white/[.1] dark:bg-zinc-950">
-      <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6">
         <Link href="/" className="flex items-baseline gap-2">
           <span className="text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50">
             Free NYC

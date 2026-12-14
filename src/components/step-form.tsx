@@ -13,6 +13,7 @@ export function StepForm({
   position,
   stepCount,
   submitLabel,
+  onCancel,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   chainId: number;
@@ -21,6 +22,8 @@ export function StepForm({
   position: number;
   stepCount: number;
   submitLabel: string;
+  // When given, Cancel calls this instead of linking back to the chain page.
+  onCancel?: () => void;
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
   const userPrompt = useRef<HTMLTextAreaElement>(null);
@@ -153,7 +156,11 @@ export function StepForm({
       {state.error && <p className={errorBox}>{state.error}</p>}
       <div className="flex gap-2">
         <button disabled={pending} className={primaryButton}>{pending ? "Saving…" : submitLabel}</button>
-        <Link href={`/chains/${chainId}`} className={secondaryButton}>Cancel</Link>
+        {onCancel ? (
+          <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
+        ) : (
+          <Link href={`/chains/${chainId}`} className={secondaryButton}>Cancel</Link>
+        )}
       </div>
     </form>
   );

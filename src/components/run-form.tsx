@@ -10,12 +10,7 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Starts on Columbia so a chain can be run without typing an address.
-  const [startingPoint, setStartingPoint] = useState<SelectedAddress | null>({
-    displayName: "Columbia University, Morningside Heights, New York",
-    lat: 40.8075,
-    lon: -73.9626,
-  });
+  const [startingPoint, setStartingPoint] = useState<SelectedAddress | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -59,7 +54,7 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
         <label htmlFor="startingPoint" className={label}>Starting point</label>
         <AddressAutocomplete id="startingPoint" value={startingPoint} onChange={setStartingPoint} />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="activityType" className={label}>Activity type</label>
           <select id="activityType" name="activityType" className={input}>

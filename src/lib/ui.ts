@@ -11,7 +11,7 @@ export const secondaryButton =
 export const muted = "text-sm text-zinc-500 dark:text-zinc-400";
 export const h1 = "text-2xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-50";
 export const h2 = "text-lg font-semibold tracking-tight text-zinc-900 dark:text-zinc-50";
-export const page = "mx-auto w-full max-w-5xl px-4 py-8 sm:px-6";
+export const page = "mx-auto w-full max-w-7xl px-4 py-8 sm:px-6";
 export const errorBox =
   "rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 dark:bg-red-950 dark:text-red-300";
 

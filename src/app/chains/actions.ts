@@ -161,8 +161,9 @@ export async function createStep(
     await renumber(supabase, ordered);
   }
 
+  // No redirect: the step is added from a form on the chain page itself.
   revalidatePath(`/chains/${chainId}`);
-  redirect(`/chains/${chainId}`);
+  return { error: null };
 }
 
 export async function updateStep(

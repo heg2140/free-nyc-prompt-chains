@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteChain, deleteStep, duplicateChain, moveStep, updateChain } from "@/app/chains/actions";
 import { ChainForm } from "@/components/chain-form";
+import { AddStepPanel } from "@/components/add-step-panel";
 import { DeleteButton } from "@/components/delete-button";
 import { RunForm } from "@/components/run-form";
 import { StepControls } from "@/components/step-controls";
 import { requireSuperadmin } from "@/lib/auth";
 import { parseId, variableProblems, type Chain, type Step } from "@/lib/chain";
-import { card, h1, h2, muted, page, primaryButton, secondaryButton } from "@/lib/ui";
+import { card, h1, h2, muted, page, secondaryButton } from "@/lib/ui";
 
 export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
   const chainId = parseId((await params).id);
@@ -45,12 +46,9 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
       </div>
       {chain.description && <p className="mt-1 text-zinc-700 dark:text-zinc-300">{chain.description}</p>}
 
-      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_22rem]">
+      <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_24rem]">
         <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className={h2}>Steps</h2>
-            <Link href={`/chains/${chainId}/steps/new`} className={primaryButton}>Add step</Link>
-          </div>
+          <AddStepPanel chainId={chainId} stepCount={stepList.length} />
 
           {stepList.length === 0 && (
             <div className={`${card} text-center ${muted}`}>
@@ -111,11 +109,6 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
 
         <aside className="flex flex-col gap-6">
           <div className={card}>
-            <h2 className={`${h2} mb-1`}>Run this chain</h2>
-            <p className={`${muted} mb-4`}>Try it with a sample Free NYC search.</p>
-            <RunForm chainId={chainId} stepCount={stepList.length} />
-          </div>
-          <div className={card}>
             <h2 className={`${h2} mb-4`}>Chain details</h2>
             <ChainForm
               action={updateChain.bind(null, chainId)}
@@ -125,6 +118,12 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
           </div>
         </aside>
       </div>
+
+      <section className={`${card} mt-8`}>
+        <h2 className={`${h2} mb-1`}>Run this chain</h2>
+        <p className={`${muted} mb-4`}>Try it with a sample Free NYC search.</p>
+        <RunForm chainId={chainId} stepCount={stepList.length} />
+      </section>
     </div>
   );
 }
