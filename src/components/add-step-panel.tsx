@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { createStep, type FormState } from "@/app/chains/actions";
 import { StepForm } from "@/components/step-form";
-import { card, h2, primaryButton } from "@/lib/ui";
+import { card, primaryButton } from "@/lib/ui";
 
-// The "Steps" heading with an Add step button that opens the new-step form
-// right here on the chain page instead of on a page of its own.
+// An Add step button under the step list that opens the new-step form in its
+// place, so the form appears where the step will land by default.
 export function AddStepPanel({ chainId, stepCount }: { chainId: number; stepCount: number }) {
   const [open, setOpen] = useState(false);
 
@@ -16,29 +16,25 @@ export function AddStepPanel({ chainId, stepCount }: { chainId: number; stepCoun
     return result;
   }
 
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className={`${primaryButton} self-start`}>
+        + Add step
+      </button>
+    );
+  }
+
   return (
-    <>
-      <div className="mb-3 flex items-center justify-between">
-        <h2 className={h2}>Steps</h2>
-        {!open && (
-          <button type="button" onClick={() => setOpen(true)} className={primaryButton}>
-            Add step
-          </button>
-        )}
-      </div>
-      {open && (
-        <div className={`${card} mb-3`}>
-          <h3 className="mb-4 font-semibold text-zinc-900 dark:text-zinc-50">New step</h3>
-          <StepForm
-            action={addStep}
-            chainId={chainId}
-            position={stepCount + 1}
-            stepCount={stepCount}
-            submitLabel="Add step"
-            onCancel={() => setOpen(false)}
-          />
-        </div>
-      )}
-    </>
+    <div className={card}>
+      <h3 className="mb-4 font-semibold text-zinc-900 dark:text-zinc-50">New step</h3>
+      <StepForm
+        action={addStep}
+        chainId={chainId}
+        position={stepCount + 1}
+        stepCount={stepCount}
+        submitLabel="Add step"
+        onCancel={() => setOpen(false)}
+      />
+    </div>
   );
 }
