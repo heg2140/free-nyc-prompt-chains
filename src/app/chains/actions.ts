@@ -183,8 +183,9 @@ export async function updateStep(
     .eq("chain_id", chainId);
   if (updateError) return { error: updateError.message };
 
+  // No redirect: steps are edited in place on the chain page.
   revalidatePath(`/chains/${chainId}`);
-  redirect(`/chains/${chainId}`);
+  return { error: null };
 }
 
 export async function deleteStep(chainId: number, stepId: number) {

@@ -4,6 +4,7 @@ import { deleteChain, deleteStep, duplicateChain, moveStep } from "@/app/chains/
 import { ChainHeader } from "@/components/chain-header";
 import { AddStepPanel } from "@/components/add-step-panel";
 import { DeleteButton } from "@/components/delete-button";
+import { EditableStep } from "@/components/editable-step";
 import { RunForm } from "@/components/run-form";
 import { StepControls } from "@/components/step-controls";
 import { requireSuperadmin } from "@/lib/auth";
@@ -63,47 +64,53 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
               return (
                 <li key={step.id}>
                   {index > 0 && <StepConnector to={position} />}
-                  <div className={card}>
-                    <div className="flex flex-wrap items-start justify-between gap-3">
-                      <div className="flex min-w-0 items-start gap-3">
-                        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
-                          {position}
-                        </span>
-                        <div className="min-w-0">
-                          <h3 className="font-semibold text-zinc-900 dark:text-zinc-50">{step.title}</h3>
-                          <p className={muted}>
-                            {step.model}
-                            {step.temperature !== null && ` · temp ${step.temperature}`}
-                            {" · outputs "}
-                            {step.output_type === "suggestions" ? "suggestions (JSON)" : "text"}
-                          </p>
-                        </div>
-                      </div>
-                      <StepControls
-                        position={position}
-                        count={stepList.length}
-                        move={moveStep.bind(null, chainId, step.id)}
-                      />
-                    </div>
-
-                    <p className="mt-3 line-clamp-3 whitespace-pre-wrap font-mono text-xs text-zinc-600 dark:text-zinc-400">
-                      {step.user_prompt}
-                    </p>
-
-                    {problems.length > 0 && (
-                      <ul className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">
-                        {problems.map((p) => <li key={p}>⚠ {p}</li>)}
-                      </ul>
-                    )}
-
-                    <div className="mt-4 flex gap-2">
-                      <Link href={`/chains/${chainId}/steps/${step.id}`} className={secondaryButton}>Edit</Link>
+                  <EditableStep
+                    chainId={chainId}
+                    step={step}
+                    position={position}
+                    stepCount={stepList.length}
+                    actions={
                       <DeleteButton
                         action={deleteStep.bind(null, chainId, step.id)}
                         label={`step ${position}: ${step.title}`}
                       />
-                    </div>
-                  </div>
+                    }
+                    view={
+                      <>
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex min-w-0 items-start gap-3">
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-semibold text-white dark:bg-zinc-100 dark:text-zinc-900">
+                              {position}
+                            </span>
+                            <div className="min-w-0">
+                              <h3 className="font-semibold text-zinc-900 dark:text-zinc-50">{step.title}</h3>
+                              <p className={muted}>
+                                {step.model}
+                                {step.temperature !== null && ` · temp ${step.temperature}`}
+                                {" · outputs "}
+                                {step.output_type === "suggestions" ? "suggestions (JSON)" : "text"}
+                              </p>
+                            </div>
+                          </div>
+                          <StepControls
+                            position={position}
+                            count={stepList.length}
+                            move={moveStep.bind(null, chainId, step.id)}
+                          />
+                        </div>
+
+                        <p className="mt-3 line-clamp-3 whitespace-pre-wrap font-mono text-xs text-zinc-600 dark:text-zinc-400">
+                          {step.user_prompt}
+                        </p>
+
+                        {problems.length > 0 && (
+                          <ul className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-950 dark:text-amber-300">
+                            {problems.map((p) => <li key={p}>⚠ {p}</li>)}
+                          </ul>
+                        )}
+                      </>
+                    }
+                  />
                 </li>
               );
             })}
