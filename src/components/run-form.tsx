@@ -1,15 +1,27 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AddressAutocomplete, type SelectedAddress } from "@/components/address-autocomplete";
+import { SuggestionCard } from "@/components/suggestion-card";
+import type { Suggestion } from "@/lib/chain";
 import { ACTIVITY_TYPES, SEARCHABLE_NEIGHBORHOODS, TIMES_OF_DAY } from "@/lib/explore-constants";
-import { errorBox, input, label, primaryButton } from "@/lib/ui";
+import { errorBox, input, label, muted, primaryButton, secondaryButton } from "@/lib/ui";
+
+// The latest run's outcome, shown under the form.
+type RunResult = {
+  runId: number | null;
+  suggestions: Suggestion[] | null;
+  finalOutput: string | null;
+  error: string | null;
+};
 
 export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: number }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
   const [startingPoint, setStartingPoint] = useState<SelectedAddress | null>(null);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -21,6 +33,7 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
     }
     setPending(true);
     setError(null);
+    setResult(null);
     try {
       const response = await fetch(`/api/chains/${chainId}/run`, {
         method: "POST",
@@ -35,13 +48,20 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
           neighborhood: form.get("neighborhood") || null,
         }),
       });
-      const result = await response.json().catch(() => ({}));
-      // Even a failed run is saved, so show it: earlier steps' output helps debugging.
-      if (result.runId) {
-        router.push(`/chains/${chainId}/runs/${result.runId}`);
-        return;
+      const body = await response.json().catch(() => ({}));
+      // A run that got as far as starting is saved even if it failed, so it
+      // gets a link to its step-by-step output: earlier steps help debugging.
+      if (body.runId) {
+        setResult({
+          runId: body.runId,
+          suggestions: body.suggestions ?? null,
+          finalOutput: body.finalOutput ?? null,
+          error: response.ok ? null : body.error ?? `The run failed (${response.status}).`,
+        });
+        router.refresh(); // updates the Past runs count
+      } else {
+        setError(body.error ?? `The run failed (${response.status}).`);
       }
-      setError(result.error ?? `The run failed (${response.status}).`);
     } catch {
       setError("Couldn't reach the server. Check your connection and try again.");
     }
@@ -102,6 +122,37 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
           <span className="text-sm text-zinc-500 dark:text-zinc-400">Add a step first.</span>
         )}
       </div>
+      {result && <RunResultView chainId={chainId} result={result} />}
     </form>
+  );
+}
+
+function RunResultView({ chainId, result }: { chainId: number; result: RunResult }) {
+  return (
+    <div className="mt-2 border-t border-black/[.08] pt-5 dark:border-white/[.1]">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold text-zinc-900 dark:text-zinc-50">
+          {result.error ? "Run failed" : "Results"}
+        </h3>
+        {result.runId && (
+          <Link href={`/chains/${chainId}/runs/${result.runId}`} className={secondaryButton}>
+            Step-by-step output
+          </Link>
+        )}
+      </div>
+      {result.error && <p className={errorBox}>{result.error}</p>}
+      {result.suggestions?.length ? (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {result.suggestions.map((s, i) => <SuggestionCard key={i} suggestion={s} />)}
+        </div>
+      ) : result.finalOutput ? (
+        <>
+          <p className={`${muted} mb-2`}>The last step outputs text, so here is what it wrote:</p>
+          <p className="whitespace-pre-wrap rounded-lg bg-zinc-50 p-4 text-sm text-zinc-700 dark:bg-zinc-950 dark:text-zinc-300">
+            {result.finalOutput}
+          </p>
+        </>
+      ) : null}
+    </div>
   );
 }

@@ -136,7 +136,8 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chains/[id]
         finished_at: new Date().toISOString(),
       })
       .eq("id", run.id);
-    return NextResponse.json({ runId: run.id });
+    // The results go back too, so the chain page can show them without a reload.
+    return NextResponse.json({ runId: run.id, suggestions, finalOutput: outputs.at(-1) ?? null });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await supabase
