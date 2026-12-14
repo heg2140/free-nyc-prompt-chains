@@ -7,6 +7,7 @@ import {
   variableProblems,
   type RunInputs,
   type Step,
+  type RunStep,
   type Suggestion,
 } from "@/lib/chain";
 import { ACTIVITY_TYPES, SEARCHABLE_NEIGHBORHOODS, TIMES_OF_DAY } from "@/lib/explore-constants";
@@ -83,6 +84,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chains/[id]
   const deadline = Date.now() + RUN_BUDGET_MS;
   const outputs: string[] = [];
   let suggestions: Suggestion[] | null = null;
+  const runSteps: RunStep[] = [];
 
   try {
     for (const [index, step] of steps.entries()) {
@@ -106,9 +108,7 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chains/[id]
         stepError = err;
       }
 
-      await supabase.from("prompt_chain_run_steps").insert({
-        run_id: run.id,
-        step_id: step.id,
+      const runStep: RunStep = {
         step_order: index + 1,
         title: step.title,
         // If the step's model was busy, this records the fallback that answered.
@@ -118,7 +118,9 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chains/[id]
         user_prompt: userPrompt,
         output,
         duration_ms: Date.now() - started,
-      });
+      };
+      runSteps.push(runStep);
+      await supabase.from("prompt_chain_run_steps").insert({ ...runStep, run_id: run.id, step_id: step.id });
 
       if (stepError) {
         const message = stepError instanceof Error ? stepError.message : String(stepError);
@@ -137,13 +139,13 @@ export async function POST(request: Request, ctx: RouteContext<"/api/chains/[id]
       })
       .eq("id", run.id);
     // The results go back too, so the chain page can show them without a reload.
-    return NextResponse.json({ runId: run.id, suggestions, finalOutput: outputs.at(-1) ?? null });
+    return NextResponse.json({ runId: run.id, suggestions, finalOutput: outputs.at(-1) ?? null, steps: runSteps });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     await supabase
       .from("prompt_chain_runs")
       .update({ status: "failed", error: message, suggestions, finished_at: new Date().toISOString() })
       .eq("id", run.id);
-    return NextResponse.json({ runId: run.id, error: message }, { status: 502 });
+    return NextResponse.json({ runId: run.id, error: message, steps: runSteps }, { status: 502 });
   }
 }

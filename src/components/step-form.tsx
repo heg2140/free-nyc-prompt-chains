@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useRef } from "react";
 import type { FormState } from "@/app/chains/actions";
 import { INPUT_VARIABLES, MODELS, type Step } from "@/lib/chain";
@@ -8,7 +7,6 @@ import { errorBox, input, label, muted, primaryButton, secondaryButton } from "@
 
 export function StepForm({
   action,
-  chainId,
   defaults,
   position,
   stepCount,
@@ -16,14 +14,12 @@ export function StepForm({
   onCancel,
 }: {
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
-  chainId: number;
   defaults?: Step;
   // This step's position (existing steps), or where a new one goes by default.
   position: number;
   stepCount: number;
   submitLabel: string;
-  // When given, Cancel calls this instead of linking back to the chain page.
-  onCancel?: () => void;
+  onCancel: () => void;
 }) {
   const [state, formAction, pending] = useActionState(action, { error: null });
   const userPrompt = useRef<HTMLTextAreaElement>(null);
@@ -156,11 +152,7 @@ export function StepForm({
       {state.error && <p className={errorBox}>{state.error}</p>}
       <div className="flex gap-2">
         <button disabled={pending} className={primaryButton}>{pending ? "Saving…" : submitLabel}</button>
-        {onCancel ? (
-          <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
-        ) : (
-          <Link href={`/chains/${chainId}`} className={secondaryButton}>Cancel</Link>
-        )}
+        <button type="button" onClick={onCancel} className={secondaryButton}>Cancel</button>
       </div>
     </form>
   );

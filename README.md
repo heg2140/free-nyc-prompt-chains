@@ -9,10 +9,10 @@ A tool for building and testing the prompt chains that generate Free NYC suggest
 ## What it does
 
 - Create, rename, duplicate and delete prompt chains
-- Add, edit and delete steps (model, temperature, system prompt, user prompt, output type)
+- Add, edit and delete steps (model, temperature, system prompt, user prompt, output type), all on the chain's page
 - Reorder steps with up/down buttons
-- Run a chain on a sample search and see every step's prompt and output
-- View every suggestion a chain has generated (`/chains/<id>/runs`)
+- Run a chain on a sample search and see its suggestions and every step's prompt and output
+- Browse and delete past runs under "Past runs" at the bottom of the chain's page
 - Light, dark or system theme (the toggle in the header)
 
 Only Free NYC superadmins can use it. The proxy (`src/proxy.ts`) checks every request, each page and server action checks again (`src/lib/auth.ts`), and row-level security on the new tables allows superadmins only.

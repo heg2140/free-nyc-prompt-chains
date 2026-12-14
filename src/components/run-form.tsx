@@ -1,18 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AddressAutocomplete, type SelectedAddress } from "@/components/address-autocomplete";
+import { RunSteps } from "@/components/run-summary";
 import { SuggestionCard } from "@/components/suggestion-card";
-import type { Suggestion } from "@/lib/chain";
+import type { RunStep, Suggestion } from "@/lib/chain";
 import { ACTIVITY_TYPES, SEARCHABLE_NEIGHBORHOODS, TIMES_OF_DAY } from "@/lib/explore-constants";
-import { errorBox, input, label, muted, primaryButton, secondaryButton } from "@/lib/ui";
+import { errorBox, input, label, muted, primaryButton } from "@/lib/ui";
 
 // The latest run's outcome, shown under the form.
 type RunResult = {
-  runId: number | null;
   suggestions: Suggestion[] | null;
+  steps: RunStep[];
   finalOutput: string | null;
   error: string | null;
 };
@@ -49,16 +49,16 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
         }),
       });
       const body = await response.json().catch(() => ({}));
-      // A run that got as far as starting is saved even if it failed, so it
-      // gets a link to its step-by-step output: earlier steps help debugging.
+      // A run that got as far as starting is saved even if it failed, and its
+      // steps are shown either way: earlier steps' output helps debugging.
       if (body.runId) {
         setResult({
-          runId: body.runId,
           suggestions: body.suggestions ?? null,
+          steps: body.steps ?? [],
           finalOutput: body.finalOutput ?? null,
           error: response.ok ? null : body.error ?? `The run failed (${response.status}).`,
         });
-        router.refresh(); // updates the Past runs count
+        router.refresh(); // adds the run to Past runs
       } else {
         setError(body.error ?? `The run failed (${response.status}).`);
       }
@@ -122,24 +122,17 @@ export function RunForm({ chainId, stepCount }: { chainId: number; stepCount: nu
           <span className="text-sm text-zinc-500 dark:text-zinc-400">Add a step first.</span>
         )}
       </div>
-      {result && <RunResultView chainId={chainId} result={result} />}
+      {result && <RunResultView result={result} />}
     </form>
   );
 }
 
-function RunResultView({ chainId, result }: { chainId: number; result: RunResult }) {
+function RunResultView({ result }: { result: RunResult }) {
   return (
     <div className="mt-2 border-t border-black/[.08] pt-5 dark:border-white/[.1]">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold text-zinc-900 dark:text-zinc-50">
-          {result.error ? "Run failed" : "Results"}
-        </h3>
-        {result.runId && (
-          <Link href={`/chains/${chainId}/runs/${result.runId}`} className={secondaryButton}>
-            Step-by-step output
-          </Link>
-        )}
-      </div>
+      <h3 className="mb-3 font-semibold text-zinc-900 dark:text-zinc-50">
+        {result.error ? "Run failed" : "Results"}
+      </h3>
       {result.error && <p className={errorBox}>{result.error}</p>}
       {result.suggestions?.length ? (
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -153,6 +146,7 @@ function RunResultView({ chainId, result }: { chainId: number; result: RunResult
           </p>
         </>
       ) : null}
+      <RunSteps steps={result.steps} />
     </div>
   );
 }

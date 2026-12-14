@@ -41,7 +41,6 @@ export function EditableStep({
         </h3>
         <StepForm
           action={save}
-          chainId={chainId}
           defaults={step}
           position={position}
           stepCount={stepCount}

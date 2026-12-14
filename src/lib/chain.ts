@@ -121,3 +121,15 @@ export function parseId(raw: unknown) {
   const id = Number(raw);
   return Number.isInteger(id) && id > 0 ? id : null;
 }
+
+// What one step of a run sent and got back (a prompt_chain_run_steps row).
+export type RunStep = {
+  step_order: number;
+  title: string;
+  model: string;
+  temperature: number | null;
+  system_prompt: string | null;
+  user_prompt: string;
+  output: string | null;
+  duration_ms: number | null;
+};

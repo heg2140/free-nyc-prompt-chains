@@ -57,7 +57,8 @@ export async function deleteChain(chainId: number) {
   redirect("/");
 }
 
-export async function duplicateChain(chainId: number) {
+// Returns the copy so the page can link to it without leaving the original.
+export async function duplicateChain(chainId: number): Promise<{ id: number; name: string }> {
   const { supabase } = await requireSuperadmin();
   const [{ data: chain }, { data: steps }] = await Promise.all([
     supabase.from("prompt_chains").select("name, description").eq("id", chainId).single(),
@@ -84,7 +85,7 @@ export async function duplicateChain(chainId: number) {
   }
 
   revalidatePath("/");
-  redirect(`/chains/${copy.id}`);
+  return { id: copy.id, name: `${chain.name} (copy)` };
 }
 
 // ---------- Steps ----------
@@ -199,7 +200,6 @@ export async function deleteStep(chainId: number, stepId: number) {
 
   await renumber(supabase, await stepIds(supabase, chainId));
   revalidatePath(`/chains/${chainId}`);
-  redirect(`/chains/${chainId}`);
 }
 
 // Moves a step to a 1-based position, shifting the others to make room.
@@ -228,6 +228,5 @@ export async function deleteRun(chainId: number, runId: number) {
     .eq("id", runId)
     .eq("chain_id", chainId);
   if (error) throw new Error(error.message);
-  revalidatePath(`/chains/${chainId}/runs`);
-  redirect(`/chains/${chainId}/runs`);
+  revalidatePath(`/chains/${chainId}`);
 }

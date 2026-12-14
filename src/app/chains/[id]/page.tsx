@@ -1,22 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteChain, deleteStep, duplicateChain, moveStep } from "@/app/chains/actions";
+import { deleteChain, deleteStep, moveStep } from "@/app/chains/actions";
 import { ChainHeader } from "@/components/chain-header";
 import { AddStepPanel } from "@/components/add-step-panel";
 import { DeleteButton } from "@/components/delete-button";
+import { DuplicateButton } from "@/components/duplicate-button";
 import { EditableStep } from "@/components/editable-step";
+import { PastRuns, type PastRun } from "@/components/past-runs";
 import { RunForm } from "@/components/run-form";
 import { StepControls } from "@/components/step-controls";
 import { requireSuperadmin } from "@/lib/auth";
 import { parseId, variableProblems, type Chain, type Step } from "@/lib/chain";
-import { card, h2, muted, page, secondaryButton } from "@/lib/ui";
+import { card, h2, muted, page } from "@/lib/ui";
 
-export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
+// How many past runs to load at first, and how many more "Show older runs" adds.
+const RUNS_PAGE = 10;
+
+export default async function ChainPage({ params, searchParams }: PageProps<"/chains/[id]">) {
   const chainId = parseId((await params).id);
   if (!chainId) notFound();
+  const runLimit = parseId((await searchParams).runs) ?? RUNS_PAGE;
 
   const { supabase } = await requireSuperadmin();
-  const [{ data: chain }, { data: steps }, { count: runCount }] = await Promise.all([
+  const [{ data: chain }, { data: steps }, { data: runs, count: runCount }] = await Promise.all([
     supabase.from("prompt_chains").select("*").eq("id", chainId).maybeSingle<Chain>(),
     supabase
       .from("prompt_chain_steps")
@@ -25,10 +31,21 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
       .order("step_order")
       .order("id")
       .returns<Step[]>(),
-    supabase.from("prompt_chain_runs").select("id", { count: "exact", head: true }).eq("chain_id", chainId),
+    supabase
+      .from("prompt_chain_runs")
+      .select(
+        "id, inputs, status, error, final_output, suggestions, created_at, prompt_chain_run_steps(step_order, title, model, temperature, system_prompt, user_prompt, output, duration_ms)",
+        { count: "exact" }
+      )
+      .eq("chain_id", chainId)
+      .order("created_at", { ascending: false })
+      .order("step_order", { referencedTable: "prompt_chain_run_steps" })
+      .limit(runLimit)
+      .returns<PastRun[]>(),
   ]);
   if (!chain) notFound();
   const stepList = steps ?? [];
+  const totalRuns = runCount ?? 0;
 
   return (
     <div className={page}>
@@ -39,9 +56,7 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
         description={chain.description}
         actions={
           <>
-            <form action={duplicateChain.bind(null, chainId)}>
-              <button className={secondaryButton}>Duplicate</button>
-            </form>
+            <DuplicateButton chainId={chainId} />
             <DeleteButton action={deleteChain.bind(null, chainId)} label={chain.name} />
           </>
         }
@@ -121,15 +136,18 @@ export default async function ChainPage({ params }: PageProps<"/chains/[id]">) {
       </section>
 
       <section className={`${card} mt-10`}>
-        <div className="mb-1 flex flex-wrap items-center justify-between gap-3">
-          <h2 className={h2}>Run this chain</h2>
-          <Link href={`/chains/${chainId}/runs`} className={secondaryButton}>
-            Past runs ({runCount ?? 0})
-          </Link>
-        </div>
+        <h2 className={`${h2} mb-1`}>Run this chain</h2>
         <p className={`${muted} mb-4`}>Try it with a sample Free NYC search.</p>
         <RunForm chainId={chainId} stepCount={stepList.length} />
       </section>
+
+      <PastRuns
+        chainId={chainId}
+        runs={runs ?? []}
+        total={totalRuns}
+        showMoreHref={totalRuns > runLimit ? `?runs=${runLimit + RUNS_PAGE}` : null}
+        expanded={runLimit > RUNS_PAGE}
+      />
     </div>
   );
 }

@@ -29,7 +29,6 @@ export function AddStepPanel({ chainId, stepCount }: { chainId: number; stepCoun
       <h3 className="mb-4 font-semibold text-zinc-900 dark:text-zinc-50">New step</h3>
       <StepForm
         action={addStep}
-        chainId={chainId}
         position={stepCount + 1}
         stepCount={stepCount}
         submitLabel="Add step"
